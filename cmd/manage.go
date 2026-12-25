@@ -81,7 +81,8 @@ func usageArgs(v cobra.PositionalArgs) cobra.PositionalArgs {
 func userAgent() string { return "docsgpt-cli/" + Version }
 
 // newManageClient resolves the base URL (--url > DOCSGPT_URL > config) and the
-// personal access token (--token > DOCSGPT_TOKEN > config) into a client.
+// personal access token (--token > DOCSGPT_TOKEN > config) into a client of
+// the workspace (--workspace > DOCSGPT_WORKSPACE > Personal).
 func newManageClient() (*manage.Client, error) {
 	cfg, err := config.Load()
 	if err != nil {
@@ -91,7 +92,9 @@ func newManageClient() (*manage.Client, error) {
 	if token == "" {
 		return nil, usageErrf("no personal access token configured: run 'docsgpt-cli login', set %s, or pass --token", config.EnvToken)
 	}
-	return manage.New(cfg.ResolveURL(globalURL), token, userAgent()), nil
+	client := manage.New(cfg.ResolveURL(globalURL), token, userAgent())
+	client.Workspace = config.ResolveWorkspace(globalWorkspace)
+	return client, nil
 }
 
 // writeJSON pretty-prints a raw server document (or any value) to w.

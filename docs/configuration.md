@@ -79,6 +79,7 @@ use the key with `--url`.
 | Agent key | `--key <name>` > `DOCSGPT_API_KEY` > `default_key` |
 | Token | `--token` > `DOCSGPT_TOKEN` > `token` |
 | Server | `--url` > `DOCSGPT_URL` > `base_url` > `https://gptcloud.arc53.com` |
+| Workspace | `--workspace` > `DOCSGPT_WORKSPACE` > Personal |
 
 CI jobs can set the variables instead of logging in.
 
@@ -89,6 +90,7 @@ CI jobs can set the variables instead of logging in.
 | `DOCSGPT_API_KEY` | Agent API key to chat with (the key itself) |
 | `DOCSGPT_TOKEN` | Personal access token |
 | `DOCSGPT_URL` | Server URL |
+| `DOCSGPT_WORKSPACE` | Id of the [team](agents-as-code.md#team-workspace) the `agents` and `sources` commands work in |
 | `DOCSGPT_WEBHOOK_URL` | Default webhook for `agents trigger` |
 | `DOCSGPT_NO_UPDATE_CHECK` | Turns off every update check and auto-update |
 | `DOCSGPT_HYPERLINKS` | `1`, `0` or `auto`: overrides the `hyperlinks` setting |
@@ -140,6 +142,7 @@ Every command takes:
 | `--url <url>` | Server URL |
 | `--key <name>` | Stored agent key to use |
 | `--token <token>` | Personal access token |
+| `--workspace <team id>` | [Team](agents-as-code.md#team-workspace) the `agents` and `sources` commands work in |
 
 ## Older commands
 

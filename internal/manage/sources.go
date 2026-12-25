@@ -319,9 +319,11 @@ func (r *readerChain) Close() error {
 // name and the SHA-256 of every file (paired with the name it is sent under,
 // order independent). The same name + content always yields the same key, so
 // a CI retry of an upload is deduplicated server-side; any change to the
-// name, a file's name or folder, or a byte of content yields a new key. Files
+// name, a file's name or folder, or a byte of content yields a new key. So
+// does another workspace: the server tells keys apart by user only, and would
+// answer a team's upload with the task of the same upload to Personal. Files
 // already hashed are not read again.
-func DeriveIdempotencyKey(name string, files []UploadFile) (string, error) {
+func (c *Client) DeriveIdempotencyKey(name string, files []UploadFile) (string, error) {
 	entries := make([]string, 0, len(files))
 	for _, f := range files {
 		sum := f.SHA256
@@ -336,6 +338,9 @@ func DeriveIdempotencyKey(name string, files []UploadFile) (string, error) {
 	sort.Strings(entries)
 	h := sha256.New()
 	io.WriteString(h, "docsgpt-cli/upload/v1\x00")
+	if c.Workspace != "" {
+		io.WriteString(h, "workspace\x00"+c.Workspace+"\x00")
+	}
 	io.WriteString(h, name)
 	for _, e := range entries {
 		io.WriteString(h, "\x00")
@@ -588,7 +593,7 @@ func (c *Client) Ingest(ctx context.Context, opts IngestOptions) (report *Upload
 	if opts.Log == nil {
 		opts.Log = io.Discard
 	}
-	state := opts.syncState(c.BaseURL, c.Token)
+	state := opts.syncState(c.BaseURL, c.Token, c.Workspace)
 	if report := state.unchanged(opts); report != nil {
 		return report, nil
 	}
@@ -733,7 +738,7 @@ func (c *Client) startIngest(ctx context.Context, opts IngestOptions) (report *U
 	key := opts.Key
 	if len(files) < len(opts.Files) && key != "" {
 		// The key names what this request carries, not the whole folder.
-		if key, err = DeriveIdempotencyKey(opts.Name, files); err != nil {
+		if key, err = c.DeriveIdempotencyKey(opts.Name, files); err != nil {
 			return nil, false, err
 		}
 	}

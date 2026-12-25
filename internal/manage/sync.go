@@ -253,15 +253,15 @@ type syncState struct {
 	At       time.Time `json:"at"`
 }
 
-// syncState loads the record for this server, token and source name: another
-// account's source of that name is another source. A missing or unreadable
-// record is an empty one.
-func (o IngestOptions) syncState(server, token string) *syncState {
+// syncState loads the record for this server, token, workspace and source
+// name: another account's or team's source of that name is another source. A
+// missing or unreadable record is an empty one.
+func (o IngestOptions) syncState(server, token, workspace string) *syncState {
 	st := &syncState{}
 	if o.StateDir == "" || !o.Sync || o.Whole {
 		return st
 	}
-	sum := sha256.Sum256([]byte(server + "\x00" + token + "\x00" + strings.ToLower(o.Name)))
+	sum := sha256.Sum256([]byte(server + "\x00" + token + "\x00" + workspace + "\x00" + strings.ToLower(o.Name)))
 	path := filepath.Join(o.StateDir, hex.EncodeToString(sum[:16])+".json")
 	if raw, err := os.ReadFile(path); err == nil {
 		if json.Unmarshal(raw, st) != nil || st.Server != server || !strings.EqualFold(st.Name, o.Name) {

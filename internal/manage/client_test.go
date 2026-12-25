@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -341,4 +342,73 @@ func TestPlanAndApplyRequestShapes(t *testing.T) {
 func mustJSON(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+func TestClientNamesItsWorkspace(t *testing.T) {
+	var got []string // the header of each request, "<absent>" without one
+	reply := `{"success":true,"task_id":"t1"}`
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		v := "<absent>"
+		if h, ok := r.Header[http.CanonicalHeaderKey(workspaceHeader)]; ok {
+			v = strings.Join(h, ",")
+		}
+		got = append(got, v)
+		writeJSONResp(w, 200, reply)
+	})
+	ctx := context.Background()
+	if _, err := c.Me(ctx); err != nil {
+		t.Fatal(err)
+	}
+	c.Workspace = "team-1"
+	if _, err := c.Me(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// The webhook is called without credentials, so it names no team either.
+	hook := &Webhook{base: c.BaseURL, token: "tok"}
+	if _, err := c.TriggerWebhook(ctx, hook, []byte(`{}`), ""); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"<absent>", "team-1", "<absent>"}; !slices.Equal(got, want) {
+		t.Errorf("workspace headers = %q, want %q", got, want)
+	}
+}
+
+func TestWorkspaceNotFoundNamesTheSetting(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeJSONResp(w, 404, `{"success":false,"error":"workspace_not_found","message":"Workspace not found"}`)
+	})
+	c.Workspace = "team-1"
+	_, _, err := c.ListSources(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "DOCSGPT_WORKSPACE") {
+		t.Errorf("err = %v, want it to name the setting", err)
+	}
+}
+
+// An older server ignores the header: it would update, or create, an agent in
+// the caller's Personal workspace.
+func TestPlanImportRefusesAnotherWorkspace(t *testing.T) {
+	const target = `"target":{"action":"create"}`
+	tests := []struct {
+		name, workspace, plan string
+		ok                    bool
+	}{
+		{"Personal, older server", "", `{` + target + `}`, true},
+		{"Personal", "", `{` + target + `,"workspace":{"kind":"personal","team_id":null,"role":"owner"}}`, true},
+		{"the team", "TEAM-1", `{` + target + `,"workspace":{"kind":"team","team_id":"team-1","role":"editor"}}`, true},
+		{"team, older server", "team-1", `{` + target + `}`, false},
+		{"team, planned in Personal", "team-1", `{` + target + `,"workspace":{"kind":"personal","team_id":null}}`, false},
+		{"another team", "team-1", `{` + target + `,"workspace":{"kind":"team","team_id":"team-2"}}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				writeJSONResp(w, 200, `{"success":true,"plan":`+tt.plan+`}`)
+			})
+			c.Workspace = tt.workspace
+			_, err := c.PlanImport(context.Background(), "kind: Agent")
+			if (err == nil) != tt.ok {
+				t.Errorf("err = %v, want ok %v", err, tt.ok)
+			}
+		})
+	}
 }

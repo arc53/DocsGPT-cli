@@ -17,6 +17,7 @@ const (
 	EnvAPIKey     = "DOCSGPT_API_KEY"     // agent API key, over the stored default
 	EnvToken      = "DOCSGPT_TOKEN"       // personal access token (dgpt_pat_…)
 	EnvURL        = "DOCSGPT_URL"         // API base URL
+	EnvWorkspace  = "DOCSGPT_WORKSPACE"   // team id the account commands work in
 	EnvWebhookURL = "DOCSGPT_WEBHOOK_URL" // agent incoming webhook URL (agents trigger)
 )
 
@@ -180,6 +181,20 @@ func (c *Config) ResolveToken(override string) (token, source string) {
 		return t, TokenSourceConfig
 	}
 	return "", ""
+}
+
+// ResolveWorkspace returns the team id the account commands work in: override
+// (the --workspace flag) > DOCSGPT_WORKSPACE. "" is the Personal workspace,
+// which "personal" names too, so the flag can undo the variable.
+func ResolveWorkspace(override string) string {
+	ws := strings.TrimSpace(override)
+	if ws == "" {
+		ws = strings.TrimSpace(os.Getenv(EnvWorkspace))
+	}
+	if strings.EqualFold(ws, "personal") {
+		return ""
+	}
+	return ws
 }
 
 // RedactToken renders a credential safely for display: the first 15

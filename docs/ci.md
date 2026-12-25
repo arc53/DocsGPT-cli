@@ -7,6 +7,7 @@ variables, and turn off update checks.
 |---|---|
 | `DOCSGPT_TOKEN` | `agents`, `sources`, bench `--agent-id` |
 | `DOCSGPT_URL` | Your server (default `https://gptcloud.arc53.com`) |
+| `DOCSGPT_WORKSPACE` | `agents`, `sources` in a [team workspace](agents-as-code.md#team-workspace) (default Personal) |
 | `DOCSGPT_API_KEY` | One-shot questions with an agent key |
 | `DOCSGPT_WEBHOOK_URL` | `agents trigger` without an agent id |
 | `DOCSGPT_NO_UPDATE_CHECK=1` | No update checks |

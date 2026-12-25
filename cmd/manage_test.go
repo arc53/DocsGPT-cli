@@ -44,9 +44,10 @@ func isolateConfig(t *testing.T) string {
 	t.Setenv(config.EnvToken, "")
 	t.Setenv(config.EnvURL, "")
 	t.Setenv(config.EnvAPIKey, "")
-	oldToken, oldURL := globalToken, globalURL
-	globalToken, globalURL = "", ""
-	t.Cleanup(func() { globalToken, globalURL = oldToken, oldURL })
+	t.Setenv(config.EnvWorkspace, "")
+	oldToken, oldURL, oldWorkspace := globalToken, globalURL, globalWorkspace
+	globalToken, globalURL, globalWorkspace = "", "", ""
+	t.Cleanup(func() { globalToken, globalURL, globalWorkspace = oldToken, oldURL, oldWorkspace })
 	return home
 }
 
@@ -288,6 +289,32 @@ func TestLoginWhoamiLogout(t *testing.T) {
 	}
 	if _, err := newManageClient(); exitCodeFor(err) != exitUsage {
 		t.Errorf("newManageClient without a token: %v", err)
+	}
+}
+
+func TestManageClientWorkspace(t *testing.T) {
+	tests := []struct {
+		name, flag, env, want string
+	}{
+		{"none is Personal", "", "", ""},
+		{"variable", "", " team-env ", "team-env"},
+		{"flag over variable", "team-flag", "team-env", "team-flag"},
+		{"personal undoes the variable", "Personal", "team-env", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			isolateConfig(t)
+			t.Setenv(config.EnvToken, cmdTestToken)
+			t.Setenv(config.EnvWorkspace, tt.env)
+			globalWorkspace = tt.flag
+			c, err := newManageClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.Workspace != tt.want {
+				t.Errorf("workspace = %q, want %q", c.Workspace, tt.want)
+			}
+		})
 	}
 }
 
@@ -756,7 +783,7 @@ func TestSourcesUploadAndWait(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "guide.md")
 	os.WriteFile(file, []byte("# guide"), 0o644)
-	wantKey, _ := manage.DeriveIdempotencyKey("Guide", []manage.UploadFile{{Path: file}})
+	wantKey, _ := (&manage.Client{}).DeriveIdempotencyKey("Guide", []manage.UploadFile{{Path: file}})
 	fast := manage.WaitOptions{Initial: time.Millisecond, Max: 2 * time.Millisecond}
 	emptyDir := t.TempDir()
 	os.WriteFile(filepath.Join(emptyDir, "notes.xyz"), []byte("not parsed"), 0o644)

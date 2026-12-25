@@ -122,11 +122,15 @@ func TestDeriveIdempotencyKey(t *testing.T) {
 
 	key := func(name string, paths ...string) string {
 		t.Helper()
-		k, err := DeriveIdempotencyKey(name, filesOf(paths))
+		k, err := (&Client{}).DeriveIdempotencyKey(name, filesOf(paths))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return k
+	}
+	inTeam, err := (&Client{Workspace: "team-1"}).DeriveIdempotencyKey("docs", filesOf([]string{a, b}))
+	if err != nil {
+		t.Fatal(err)
 	}
 	base := key("docs", a, b)
 	if !strings.HasPrefix(base, "docsgpt-cli-upload-") || len(base) > IdempotencyKeyMaxLen {
@@ -144,6 +148,7 @@ func TestDeriveIdempotencyKey(t *testing.T) {
 		{"changed content", key("docs", aChanged, b), false},
 		{"renamed file", key("docs", aRenamed, b), false},
 		{"fewer files", key("docs", a), false},
+		{"another workspace", inTeam, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -152,7 +157,7 @@ func TestDeriveIdempotencyKey(t *testing.T) {
 			}
 		})
 	}
-	if _, err := DeriveIdempotencyKey("docs", filesOf([]string{filepath.Join(dir, "missing")})); err == nil {
+	if _, err := (&Client{}).DeriveIdempotencyKey("docs", filesOf([]string{filepath.Join(dir, "missing")})); err == nil {
 		t.Error("missing file should fail")
 	}
 }
