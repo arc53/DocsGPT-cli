@@ -36,7 +36,11 @@ const (
 	CodeInsufficientScope  = "insufficient_scope"
 	CodeResourceNotAllowed = "resource_not_allowed"
 	CodeNotForTokens       = "not_available_to_tokens" // endpoint has no token scope at all
+	CodeWorkspaceNotFound  = "workspace_not_found"     // no such team, or the caller is not in it
 )
+
+// workspaceHeader names the team a list or a create works in.
+const workspaceHeader = "X-DocsGPT-Workspace"
 
 // maxErrorBody caps how much of a response is read for diagnostics.
 const maxErrorBody = 64 << 10
@@ -46,6 +50,7 @@ type Client struct {
 	BaseURL   string
 	Token     string
 	UserAgent string // "docsgpt-cli/<version>"
+	Workspace string // team id; "" = the Personal workspace
 
 	Timeout       time.Duration // per JSON request; 0 = DefaultTimeout
 	UploadTimeout time.Duration // per upload; 0 = DefaultUploadTimeout
@@ -95,6 +100,8 @@ func (e *APIError) Error() string {
 		return fmt.Sprintf("%s: %s", where, msg)
 	case e.Code == CodeNotForTokens:
 		return fmt.Sprintf("%s: this endpoint cannot be called with a personal access token", where)
+	case e.Code == CodeWorkspaceNotFound:
+		return fmt.Sprintf("%s: the token's user is in no team with the id given by --workspace / DOCSGPT_WORKSPACE", where)
 	case e.Code == CodeInvalidToken || e.Status == http.StatusUnauthorized:
 		msg := "authentication failed: the token is invalid, expired or revoked"
 		if e.Message != "" && e.Code != CodeInvalidToken {
@@ -156,6 +163,10 @@ func withTimeout(ctx context.Context, d, fallback time.Duration) (context.Contex
 func (c *Client) setHeaders(req *http.Request) {
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
+		// Only beside the token: the anonymous webhook calls name no team.
+		if c.Workspace != "" {
+			req.Header.Set(workspaceHeader, c.Workspace)
+		}
 	}
 	ua := c.UserAgent
 	if ua == "" {

@@ -313,7 +313,7 @@ func runConfigShow(cfg config.Config, asJSON bool, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "%-27s %s\n", "Access token", token)
 	var env []string
-	for _, name := range []string{config.EnvURL, config.EnvAPIKey, config.EnvToken} {
+	for _, name := range []string{config.EnvURL, config.EnvAPIKey, config.EnvToken, config.EnvWorkspace} {
 		if os.Getenv(name) != "" {
 			env = append(env, name)
 		}

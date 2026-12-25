@@ -564,6 +564,24 @@ func TestSyncFolderRecordIsPerAccount(t *testing.T) {
 	}
 }
 
+// So does another workspace of the same account: a team's source of the same
+// name is another source.
+func TestSyncFolderRecordIsPerWorkspace(t *testing.T) {
+	fake := newFakeSources(t)
+	c := newTestClient(t, fake.ServeHTTP)
+	dir, state := t.TempDir(), t.TempDir()
+	writeTree(t, dir, map[string]string{"a.md": "a"})
+	if _, _, err := syncFolder(t, c, dir, state, nil); err != nil {
+		t.Fatal(err)
+	}
+	team := *c
+	team.Workspace = "team-1"
+	report, _, err := syncFolder(t, &team, dir, state, nil)
+	if err != nil || report.Local {
+		t.Fatalf("another workspace must ask the server: %+v, %v", report, err)
+	}
+}
+
 // An Idempotency-Key the server knows replays the earlier sync's reply: no
 // file is compared or sent, so nothing says the source holds this tree.
 func TestSyncFolderReplayedByIdempotencyKey(t *testing.T) {

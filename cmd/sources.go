@@ -355,7 +355,7 @@ func runSourcesUpload(ctx context.Context, c *manage.Client, opts uploadOptions,
 	// server's dedup window replay the earlier sync instead of writing.
 	key, syncKey := opts.Key, opts.Key
 	if !opts.KeySet {
-		derived, err := manage.DeriveIdempotencyKey(opts.Name, found.Files)
+		derived, err := c.DeriveIdempotencyKey(opts.Name, found.Files)
 		if err != nil {
 			return err
 		}

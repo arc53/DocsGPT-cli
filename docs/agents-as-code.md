@@ -40,6 +40,24 @@ A `write` scope includes the matching `read` scope. A token without a scope
 gets an error naming it (`the token lacks the required scope "agents:write"`).
 Every list command takes `--json` for the server's raw document.
 
+## Team workspace
+
+The commands work in your Personal workspace. To work in a team's, pass its id
+with `--workspace` or set `DOCSGPT_WORKSPACE`:
+
+```bash
+docsgpt-cli agents apply -f agents/ --workspace <team-id>
+```
+
+- It covers what is listed, created or matched by name: `agents list`, `plan`
+  and `apply`, `agents prompts` and `tools`, `sources list` and `upload`. A
+  command that takes an id (`export`, `delete`, `trigger`) goes by the item.
+- `GET /api/workspaces` lists your teams with their ids (scope `teams:read`).
+- Changing something needs the Editor role in the team, on top of the token's
+  scopes. `--workspace personal` undoes the variable for one command.
+- After an agent moves into a team, set the workspace in the jobs that deploy
+  it: in Personal, `apply` no longer finds the agent and plans a new one.
+
 ## Plan and apply
 
 `-f` takes a file, a directory (its `*.yaml`/`*.yml`, sorted, not recursive) or

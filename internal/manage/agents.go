@@ -3,8 +3,10 @@ package manage
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 )
 
 // Identity is the GET /api/user/me document. Token is set only when the
@@ -91,8 +93,16 @@ type Plan struct {
 	Prompt   PlanPrompt    `json:"prompt"`
 	Models   []PlanModel   `json:"models"`
 	Workflow *PlanWorkflow `json:"workflow"`
+	// Workspace is where the document lands; nil from a server without teams.
+	Workspace *PlanWorkspace `json:"workspace"`
 
 	Raw json.RawMessage `json:"-"` // the server `plan` object, verbatim
+}
+
+// PlanWorkspace is the workspace the server planned in.
+type PlanWorkspace struct {
+	Kind   string `json:"kind"` // personal | team
+	TeamID string `json:"team_id"`
 }
 
 // PlanTarget says whether the document creates an agent or updates one
@@ -203,6 +213,8 @@ type importRequest struct {
 
 // PlanImport calls POST /api/import_agent/plan with {"yaml": <document>}
 // (scope agents:write, like the apply itself). Nothing is written server-side.
+// A server that predates team workspaces ignores the header and would plan, and
+// then apply, in Personal: that is an error.
 func (c *Client) PlanImport(ctx context.Context, yamlDoc string) (*Plan, error) {
 	var env struct {
 		Plan json.RawMessage `json:"plan"`
@@ -213,6 +225,9 @@ func (c *Client) PlanImport(ctx context.Context, yamlDoc string) (*Plan, error) 
 	var plan Plan
 	if err := decode(http.MethodPost, "/api/import_agent/plan", env.Plan, &plan); err != nil {
 		return nil, err
+	}
+	if c.Workspace != "" && (plan.Workspace == nil || !strings.EqualFold(plan.Workspace.TeamID, c.Workspace)) {
+		return nil, errors.New("the server did not plan in the team given by --workspace / DOCSGPT_WORKSPACE; it may be too old for team workspaces")
 	}
 	plan.Raw = env.Plan
 	return &plan, nil

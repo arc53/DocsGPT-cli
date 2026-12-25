@@ -67,6 +67,8 @@ var (
 	globalKey   string
 	globalToken string
 	globalTheme string // hidden; the theme setting is the documented way
+
+	globalWorkspace string
 )
 
 // Flags of the chat commands (the root, ask and chat).
@@ -324,6 +326,7 @@ func init() {
 	pf.StringVar(&globalURL, "url", "", "DocsGPT server URL (default: config, else "+config.DefaultBaseURL+")")
 	pf.StringVar(&globalKey, "key", "", "Use the stored API key of this name")
 	pf.StringVar(&globalToken, "token", "", "Personal access token (dgpt_pat_…) for account commands")
+	pf.StringVar(&globalWorkspace, "workspace", "", "Team id the agents and sources commands work in (default $"+config.EnvWorkspace+", else Personal)")
 	pf.StringVar(&globalTheme, "theme", "", "Color theme: auto, dark, light")
 	pf.MarkHidden("theme")
 

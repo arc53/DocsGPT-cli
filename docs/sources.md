@@ -115,7 +115,7 @@ Set `DOCSGPT_TOKEN` (and `DOCSGPT_URL`) in the job's environment, or run
 
 After a sync the server confirmed (it reported the source unchanged, or
 `--wait` saw the ingestion succeed), the CLI records what it sent in
-`~/.docsgpt/sync/` (per server, token and source name). While the files stay
+`~/.docsgpt/sync/` (per server, token, workspace and source name). While the files stay
 the same, the next runs stop there:
 no request, exit `0`, `ok source <id> (unchanged, N files)`. Once a day, and
 with `--force`, the server is asked anyway, so a source changed or deleted
